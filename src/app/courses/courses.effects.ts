@@ -7,13 +7,25 @@ import { CoursesHttpService } from "./services/courses-http.service";
 
 @Injectable()
 export class CoursesEffects {
-  login$ = createEffect(() => {
+  loadCourses$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(CourseActions.loadAllCourses),
       concatMap((action) => this.coursesHttp.findAllCourses()),
       map((courses) => allCoursesLoaded({ courses }))
     );
   });
+
+  saveCourse$ = createEffect(
+    () => {
+      return this.actions$.pipe(
+        ofType(CourseActions.courseUpdated),
+        concatMap((action) =>
+          this.coursesHttp.saveCourse(action.update.id, action.update.changes)
+        )
+      );
+    },
+    { dispatch: false }
+  );
 
   constructor(
     private actions$: Actions,
