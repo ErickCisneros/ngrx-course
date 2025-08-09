@@ -1,18 +1,16 @@
-import { Component, Inject } from "@angular/core";
+import { ChangeDetectionStrategy, Component, Inject } from "@angular/core";
 import { FormBuilder, FormGroup, Validators } from "@angular/forms";
 import { MAT_DIALOG_DATA, MatDialogRef } from "@angular/material/dialog";
-import { Update } from "@ngrx/entity";
-import { Store } from "@ngrx/store";
 import { Observable } from "rxjs";
-import { AppState } from "../../reducers";
-import { courseUpdated } from "../course.actions";
 import { Course } from "../model/course";
+import { CourseEntityService } from "../services/course-entity.service";
 
 @Component({
   selector: "course-dialog",
   templateUrl: "./edit-course-dialog.component.html",
   styleUrls: ["./edit-course-dialog.component.css"],
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EditCourseDialogComponent {
   form: FormGroup;
@@ -29,7 +27,7 @@ export class EditCourseDialogComponent {
     private fb: FormBuilder,
     private dialogRef: MatDialogRef<EditCourseDialogComponent>,
     @Inject(MAT_DIALOG_DATA) data,
-    private store: Store<AppState>
+    private courseEntityService: CourseEntityService
   ) {
     this.dialogTitle = data.dialogTitle;
     this.course = data.course;
@@ -64,13 +62,14 @@ export class EditCourseDialogComponent {
       ...this.form.value,
     };
 
-    const update: Update<Course> = {
-      id: course.id,
-      changes: course,
-    };
-
-    this.store.dispatch(courseUpdated({ update }));
-
-    this.dialogRef.close();
+    if (this.mode == "update") {
+      this.courseEntityService.update(course);
+      this.dialogRef.close();
+    } else if (this.mode == "create") {
+      this.courseEntityService.add(course).subscribe((course) => {
+        console.log("new course", course);
+        this.dialogRef.close();
+      });
+    }
   }
 }

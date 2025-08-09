@@ -1,15 +1,10 @@
-import { Component, OnInit } from "@angular/core";
+import { ChangeDetectionStrategy, Component, OnInit } from "@angular/core";
 import { MatDialog } from "@angular/material/dialog";
-import { select, Store } from "@ngrx/store";
 import { Observable } from "rxjs";
-import { AppState } from "../../reducers";
-import {
-  selectAdvancedCourses,
-  selectBeginnerCourses,
-  selectPromoTotal,
-} from "../courses.selectors";
+import { map } from "rxjs/operators";
 import { EditCourseDialogComponent } from "../edit-course-dialog/edit-course-dialog.component";
 import { Course } from "../model/course";
+import { CourseEntityService } from "../services/course-entity.service";
 import { defaultDialogConfig } from "../shared/default-dialog-config";
 
 @Component({
@@ -17,6 +12,7 @@ import { defaultDialogConfig } from "../shared/default-dialog-config";
   templateUrl: "./home.component.html",
   styleUrls: ["./home.component.css"],
   standalone: false,
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeComponent implements OnInit {
   promoTotal$: Observable<number>;
@@ -25,16 +21,31 @@ export class HomeComponent implements OnInit {
 
   advancedCourses$: Observable<Course[]>;
 
-  constructor(private dialog: MatDialog, private store: Store<AppState>) {}
+  constructor(
+    private dialog: MatDialog,
+    private courseEntityService: CourseEntityService
+  ) {}
 
   ngOnInit() {
     this.reload();
   }
 
   reload() {
-    this.beginnerCourses$ = this.store.pipe(select(selectBeginnerCourses));
-    this.advancedCourses$ = this.store.pipe(select(selectAdvancedCourses));
-    this.promoTotal$ = this.store.pipe(select(selectPromoTotal));
+    this.beginnerCourses$ = this.courseEntityService.entities$.pipe(
+      map((courses) =>
+        courses.filter((course) => course.category == "BEGINNER")
+      )
+    );
+
+    this.advancedCourses$ = this.courseEntityService.entities$.pipe(
+      map((courses) =>
+        courses.filter((course) => course.category == "ADVANCED")
+      )
+    );
+
+    this.promoTotal$ = this.courseEntityService.entities$.pipe(
+      map((courses) => courses.filter((course) => course.promo).length)
+    );
   }
 
   onAddCourse() {

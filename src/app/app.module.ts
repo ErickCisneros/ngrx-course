@@ -12,6 +12,7 @@ import { MatToolbarModule } from "@angular/material/toolbar";
 import { BrowserModule } from "@angular/platform-browser";
 import { BrowserAnimationsModule } from "@angular/platform-browser/animations";
 import { RouterModule, Routes } from "@angular/router";
+import { EntityDataModule } from "@ngrx/data";
 import { EffectsModule } from "@ngrx/effects";
 import { RouterState, StoreRouterConnectingModule } from "@ngrx/router-store";
 import { StoreModule } from "@ngrx/store";
@@ -63,7 +64,7 @@ const routes: Routes = [
       logOnly: environment.production,
     }),
     EffectsModule.forRoot([]),
-    StoreRouterConnectingModule.forRoot(),
+    EntityDataModule.forRoot({}),
     StoreRouterConnectingModule.forRoot({
       stateKey: "router",
       routerState: RouterState.Minimal,

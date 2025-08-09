@@ -16,16 +16,22 @@ import { MatSortModule } from "@angular/material/sort";
 import { MatTableModule } from "@angular/material/table";
 import { MatTabsModule } from "@angular/material/tabs";
 import { RouterModule, Routes } from "@angular/router";
-import { EffectsModule } from "@ngrx/effects";
-import { StoreModule } from "@ngrx/store";
+import {
+  EntityDataService,
+  EntityDefinitionService,
+  EntityMetadataMap,
+} from "@ngrx/data";
 import { CourseComponent } from "./course/course.component";
 import { CoursesCardListComponent } from "./courses-card-list/courses-card-list.component";
-import { CoursesEffects } from "./courses.effects";
-import { CoursesResolver } from "./courses.resolver";
 import { EditCourseDialogComponent } from "./edit-course-dialog/edit-course-dialog.component";
 import { HomeComponent } from "./home/home.component";
-import { coursesReducer } from "./reducers/course.reducer";
+import { compareCourses } from "./model/course";
+import { compareLessons } from "./model/lesson";
+import { CourseDataService } from "./services/course-data.service";
+import { CourseEntityService } from "./services/course-entity.service";
 import { CoursesHttpService } from "./services/courses-http.service";
+import { CoursesResolver } from "./services/courses.resolver";
+import { LessonEntityService } from "./services/lesson-entity.service";
 
 export const coursesRoutes: Routes = [
   {
@@ -38,8 +44,23 @@ export const coursesRoutes: Routes = [
   {
     path: ":courseUrl",
     component: CourseComponent,
+    resolve: {
+      courses: CoursesResolver,
+    },
   },
 ];
+
+const entityMetada: EntityMetadataMap = {
+  Course: {
+    sortComparer: compareCourses,
+    entityDispatcherOptions: {
+      optimisticUpdate: true,
+    },
+  },
+  Lesson: {
+    sortComparer: compareLessons,
+  },
+};
 
 @NgModule({
   imports: [
@@ -60,8 +81,6 @@ export const coursesRoutes: Routes = [
     MatMomentDateModule,
     ReactiveFormsModule,
     RouterModule.forChild(coursesRoutes),
-    StoreModule.forFeature("courses", coursesReducer),
-    EffectsModule.forFeature([CoursesEffects]),
   ],
   declarations: [
     HomeComponent,
@@ -75,8 +94,21 @@ export const coursesRoutes: Routes = [
     EditCourseDialogComponent,
     CourseComponent,
   ],
-  providers: [CoursesHttpService, CoursesResolver],
+  providers: [
+    CoursesHttpService,
+    CourseEntityService,
+    LessonEntityService,
+    CoursesResolver,
+    CourseDataService,
+  ],
 })
 export class CoursesModule {
-  constructor() {}
+  constructor(
+    private eds: EntityDefinitionService,
+    private entityDataService: EntityDataService,
+    private courseDataService: CourseDataService
+  ) {
+    eds.registerMetadataMap(entityMetada);
+    entityDataService.registerService("Course", courseDataService);
+  }
 }
